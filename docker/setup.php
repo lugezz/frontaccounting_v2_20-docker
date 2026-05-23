@@ -65,6 +65,10 @@ if ($r && $r->num_rows > 0) {
     // Strip charset override — we use utf8mb4 at the connection level
     $sql = preg_replace('/^\s*SET\s+NAMES\s+\w+\s*;/mi', '', $sql);
 
+    // Remove single-line comments BEFORE splitting so that comment lines
+    // preceding INSERT statements don't cause those statements to be skipped.
+    $sql = preg_replace('/^--[^\n]*\n/m', '', $sql);
+
     // Split on statement boundaries; FA SQL uses plain ;\n separators
     $statements = array_filter(array_map('trim', explode(";\n", $sql)));
 
@@ -73,7 +77,7 @@ if ($r && $r->num_rows > 0) {
     $fatal   = 0;
 
     foreach ($statements as $stmt) {
-        if ($stmt === '' || str_starts_with($stmt, '--')) continue;
+        if ($stmt === '') continue;
         if (!$db->query($stmt)) {
             if (!in_array($db->errno, $ignored)) {
                 echo "[setup] SQL error [{$db->errno}]: {$db->error}\n";
@@ -88,9 +92,9 @@ if ($r && $r->num_rows > 0) {
     echo "[setup] Schema imported successfully (US GAAP chart of accounts).\n";
 }
 
-// ─── Update company name ──────────────────────────────────────────────────────
+// ─── Update company name (stored in 0_sys_prefs) ────────────────────────────
 $e_coy = $db->real_escape_string($coyname);
-$db->query("UPDATE {$tbpref}company SET coy_name='$e_coy' WHERE coy_num=0");
+$db->query("UPDATE {$tbpref}sys_prefs SET value='$e_coy' WHERE name='coy_name'");
 echo "[setup] Company name set to '$coyname'.\n";
 
 // ─── Update admin credentials ─────────────────────────────────────────────────

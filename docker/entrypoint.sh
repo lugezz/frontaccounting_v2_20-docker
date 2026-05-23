@@ -66,7 +66,12 @@ chmod 664 "$CONFIG"
 SETUP_FLAG="$APP_ROOT/tmp/.setup_done"
 if [ ! -f "$SETUP_FLAG" ]; then
     echo "[entrypoint] Running first-time FA setup..."
-    php "$APP_ROOT/docker/setup.php"
+    php "$APP_ROOT/docker/setup.php" 2>&1
+    SETUP_EXIT=$?
+    if [ $SETUP_EXIT -ne 0 ]; then
+        echo "[entrypoint] ERROR: setup.php exited with code $SETUP_EXIT — check logs above."
+        exit $SETUP_EXIT
+    fi
     touch "$SETUP_FLAG"
     chown www-data:www-data "$SETUP_FLAG"
 else
