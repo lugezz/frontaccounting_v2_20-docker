@@ -1,0 +1,58 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: frontaccounting_app
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:80"
+    environment:
+      TZ: ${TZ:-UTC}
+    volumes:
+      # Persist user-generated data across container rebuilds
+      - fa_company:/var/www/html/company
+      - fa_tmp:/var/www/html/tmp
+      # config_db.php is written by the install wizard; persist it
+      - fa_config:/var/www/html/config_db.php
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - fa_network
+
+  db:
+    image: mysql:8.0
+    container_name: frontaccounting_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpassword}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-frontaccounting}
+      MYSQL_USER: ${MYSQL_USER:-fauser}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-fapassword}
+    volumes:
+      - fa_db_data:/var/lib/mysql
+    ports:
+      - "${DB_PORT:-3306}:3306"
+    command: >
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --innodb-file-per-table=ON
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-rootpassword}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - fa_network
+
+volumes:
+  fa_db_data:
+  fa_company:
+  fa_tmp:
+  fa_config:
+
+networks:
+  fa_network:
+    driver: bridge
