@@ -1,6 +1,7 @@
 # Exclude secrets and local overrides
 .env
 config_db.php
+docker/data/
 
 # Exclude generated/runtime data
 tmp/

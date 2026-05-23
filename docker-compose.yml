@@ -9,12 +9,23 @@ services:
       - "${APP_PORT:-8080}:80"
     environment:
       TZ: ${TZ:-UTC}
+      # DB connection — entrypoint writes these into config_db.php on first start
+      DB_HOST: db
+      DB_PORT: ""
+      DB_NAME: ${MYSQL_DATABASE:-frontaccounting}
+      DB_USER: ${MYSQL_USER:-fauser}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-fapassword}
+      DB_PREFIX: "0_"
+      FA_COMPANY_NAME: ${FA_COMPANY_NAME:-FrontAccounting}
+      FA_ADMIN_USER: ${FA_ADMIN_USER:-admin}
+      FA_ADMIN_PASSWORD: ${FA_ADMIN_PASSWORD:-admin}
     volumes:
-      # Persist user-generated data across container rebuilds
+      # Persist company files (PDFs, images, backups) across rebuilds
       - fa_company:/var/www/html/company
       - fa_tmp:/var/www/html/tmp
-      # config_db.php is written by the install wizard; persist it
-      - fa_config:/var/www/html/config_db.php
+      # config_db.php is generated on first start and persisted on the host.
+      # A plain file bind-mount avoids the "named volume = directory" Docker bug.
+      - ./docker/data/config_db.php:/var/www/html/config_db.php
     depends_on:
       db:
         condition: service_healthy
@@ -51,7 +62,6 @@ volumes:
   fa_db_data:
   fa_company:
   fa_tmp:
-  fa_config:
 
 networks:
   fa_network:
