@@ -21,8 +21,8 @@ RUN apt-get update && apt-get install -y \
         gettext \
         mbstring \
         intl \
-    # Generate the es_MX locale so FA's setlocale() call succeeds
-    && echo "es_MX ISO-8859-1" >> /etc/locale.gen \
+    # Generate the es_AR locale so FA's setlocale() call succeeds
+    && echo "es_AR ISO-8859-1" >> /etc/locale.gen \
     && locale-gen \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
@@ -39,11 +39,8 @@ WORKDIR /var/www/html
 # Copy application files
 COPY . .
 
-# ── Move Spanish (es_MX) from install/lang/ into lang/ and drop install/ ──────
-# install/lang/es_MX ships with the FA source tree (compiled es_MX.mo already
-# present) — no network download needed.  We copy it before wiping install/.
-RUN cp -r /var/www/html/install/lang/es_MX /var/www/html/lang/ \
-    && rm -rf /var/www/html/install
+# ── Drop install/ wizard (es_AR is already in lang/ from the COPY step) ────────
+RUN rm -rf /var/www/html/install
 
 # ── Set permissions ───────────────────────────────────────────────────────────
 RUN chown -R www-data:www-data /var/www/html \

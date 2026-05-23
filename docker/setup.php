@@ -128,25 +128,27 @@ if (!file_exists($lang_file)) {
         ],
     ];
 
-    // Add Spanish (es_MX) if the language files are present.
-    // install/lang/es_MX is shipped with the FA source tree and copied to
-    // lang/es_MX during the Docker build.  The .mo is plain-named (no version
-    // suffix), so no 'version' key is needed.
-    $es_mo = "$app_root/lang/es_MX/LC_MESSAGES/es_MX.mo";
+    // Add Spanish (es_AR) if the language files are present.
+    // lang/es_AR ships in the project tree (COPY'd into the image).
+    // The .mo is versioned (es_AR-2.4.1-3.mo) so 'version' must be set
+    // so FA constructs the correct gettext domain.
+    $es_mo = "$app_root/lang/es_AR/LC_MESSAGES/es_AR-2.4.1-3.mo";
     if (file_exists($es_mo)) {
         $langs[1] = [
-            'code'     => 'es_MX',
-            'name'     => 'Español',
+            'name'     => 'Spanish (Argentina)',
+            'package'  => 'es_AR',
+            'code'     => 'es_AR',
             'encoding' => 'iso-8859-1',
-            'rtl'      => 'no',
-            'path'     => 'lang/es_MX',
+            'version'  => '2.4.1-3',
+            'path'     => 'lang/es_AR',
         ];
-        echo "[setup] Spanish (es_MX) language enabled.\n";
+        $dflt_lang = 'es_AR';
+        echo "[setup] Spanish (es_AR) language enabled and set as default.\n";
     } else {
         echo "[setup] Spanish files not found — install via Setup → Install Language after login.\n";
     }
 
-    $dflt_lang = 'C';
+    $dflt_lang = isset($langs[1]) ? 'es_AR' : 'C';
     $content   = "<?php\n\n";
     $content  .= "\$installed_languages = " . var_export($langs, true) . ";\n\n";
     $content  .= "\$dflt_lang = '$dflt_lang';\n";
