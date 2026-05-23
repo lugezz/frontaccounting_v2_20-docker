@@ -1,0 +1,18 @@
+# Exclude secrets and local overrides
+.env
+config_db.php
+
+# Exclude generated/runtime data
+tmp/
+company/*/backup/
+company/*/pdf_files/
+company/*/js_cache/
+
+# Exclude dev tooling and docs
+.git/
+.gitignore
+*.md
+doc/
+
+# Exclude install wizard after first run (optional – keep it for fresh installs)
+# install/
