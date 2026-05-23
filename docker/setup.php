@@ -128,13 +128,17 @@ if (!file_exists($lang_file)) {
         ],
     ];
 
-    // Add Spanish only if the language files were installed at build time
-    if (is_dir("$app_root/lang/es_MX") &&
-        file_exists("$app_root/lang/es_MX/LC_MESSAGES/es_MX.mo")) {
+    // Add Spanish (es_MX) if the language files are present.
+    // install/lang/es_MX is shipped with the FA source tree and copied to
+    // lang/es_MX during the Docker build.  The .mo is plain-named (no version
+    // suffix), so no 'version' key is needed.
+    $es_mo = "$app_root/lang/es_MX/LC_MESSAGES/es_MX.mo";
+    if (file_exists($es_mo)) {
         $langs[1] = [
             'code'     => 'es_MX',
-            'name'     => 'Español (México)',
-            'encoding' => 'UTF-8',
+            'name'     => 'Español',
+            'encoding' => 'iso-8859-1',
+            'rtl'      => 'no',
             'path'     => 'lang/es_MX',
         ];
         echo "[setup] Spanish (es_MX) language enabled.\n";

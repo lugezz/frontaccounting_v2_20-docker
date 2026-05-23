@@ -9,9 +9,9 @@ RUN apt-get update && apt-get install -y \
         libicu-dev \
         libonig-dev \
         gettext \
+        locales \
         unzip \
         zlib1g-dev \
-        curl \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j$(nproc) \
         gd \
@@ -21,6 +21,9 @@ RUN apt-get update && apt-get install -y \
         gettext \
         mbstring \
         intl \
+    # Generate the es_MX locale so FA's setlocale() call succeeds
+    && echo "es_MX ISO-8859-1" >> /etc/locale.gen \
+    && locale-gen \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
@@ -36,30 +39,11 @@ WORKDIR /var/www/html
 # Copy application files
 COPY . .
 
-# ── Download Spanish (es_MX) language pack from the FA repository ─────────────
-# Optional step — build succeeds even if the FA repo is unreachable.
-# The entrypoint setup script will enable Spanish automatically if the files
-# are present; otherwise it prints a note to install it via the admin panel.
-RUN mkdir -p /var/www/html/lang/es_MX/LC_MESSAGES \
-    && curl -fsSL --max-time 30 \
-         "http://anonymous:password@repo.frontaccounting.eu/2.4/Release.gz" \
-         -o /tmp/Release.gz 2>/dev/null \
-    && gunzip /tmp/Release.gz \
-    && ES_PKG=$(awk '/^Language: es_MX/{f=1} f && /^Filename:/{print $2; exit}' /tmp/Release) \
-    && if [ -n "$ES_PKG" ]; then \
-         curl -fsSL --max-time 60 \
-              "http://anonymous:password@repo.frontaccounting.eu/2.4/${ES_PKG}.pkg" \
-              -o /tmp/es_MX.pkg \
-         && mkdir -p /tmp/es_MX_pkg \
-         && tar -xzf /tmp/es_MX.pkg -C /tmp/es_MX_pkg 2>/dev/null || true \
-         && find /tmp/es_MX_pkg -name "*.mo" -exec cp {} /var/www/html/lang/es_MX/LC_MESSAGES/ \; \
-         && find /tmp/es_MX_pkg -name "*.po" -exec cp {} /var/www/html/lang/es_MX/LC_MESSAGES/ \; \
-         && echo "[build] Spanish (es_MX) language pack installed." \
-         ; \
-       fi \
-    && rm -f /tmp/Release.gz /tmp/Release /tmp/es_MX.pkg \
-    && rm -rf /tmp/es_MX_pkg \
-    || echo "[build] Spanish language pack unavailable (FA repo unreachable) — install via admin panel."
+# ── Move Spanish (es_MX) from install/lang/ into lang/ and drop install/ ──────
+# install/lang/es_MX ships with the FA source tree (compiled es_MX.mo already
+# present) — no network download needed.  We copy it before wiping install/.
+RUN cp -r /var/www/html/install/lang/es_MX /var/www/html/lang/ \
+    && rm -rf /var/www/html/install
 
 # ── Set permissions ───────────────────────────────────────────────────────────
 RUN chown -R www-data:www-data /var/www/html \

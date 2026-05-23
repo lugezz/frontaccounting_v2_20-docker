@@ -74,6 +74,8 @@ if [ ! -f "$SETUP_FLAG" ]; then
     fi
     touch "$SETUP_FLAG"
     chown www-data:www-data "$SETUP_FLAG"
+    # Re-chown lang/ so www-data can update installed_languages.inc via the UI
+    chown -R www-data:www-data "$APP_ROOT/lang"
 else
     echo "[entrypoint] FA already set up (found $SETUP_FLAG)."
 fi
